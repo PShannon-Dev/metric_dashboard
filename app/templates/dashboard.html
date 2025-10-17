@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block extra_style %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .metric-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    
+    .metric-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+    }
+    
+    .metric-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+    
+    .metric-scope {
+        background: #e8f4f8;
+        color: #2980b9;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+    
+    .metric-values {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+    }
+    
+    .actual-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+    
+    .target-value {
+        font-size: 18px;
+        color: #7f8c8d;
+    }
+    
+    .target-label {
+        font-size: 12px;
+        color: #95a5a6;
+    }
+    
+    .progress-bar {
+        background: #ecf0f1;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 10px;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3498db, #2ecc71);
+        border-radius: 4px;
+        transition: width 0.3s ease;
+    }
+    
+    .progress-fill.low {
+        background: linear-gradient(90deg, #e74c3c, #e67e22);
+    }
+    
+    .progress-fill.medium {
+        background: linear-gradient(90deg, #f39c12, #f1c40f);
+    }
+    
+    .progress-fill.high {
+        background: linear-gradient(90deg, #27ae60, #2ecc71);
+    }
+    
+    .metric-stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #7f8c8d;
+    }
+    
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .stat-label {
+        font-size: 11px;
+        color: #95a5a6;
+        text-transform: uppercase;
+        margin-bottom: 2px;
+    }
+    
+    .stat-value {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+    
+    .chart-section {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-top: 20px;
+    }
+    
+    .chart-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #2c3e50;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #95a5a6;
+    }
+    
+    .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if goals %}
+<div class="dashboard-grid">
+    {% for goal in goals %}
+    <div class="metric-card">
+        <div class="metric-header">
+            <div class="metric-title">{{ goal.metric_name }}</div>
+            <div class="metric-scope">{{ goal.scope }}</div>
+        </div>
+        
+        <div class="metric-values">
+            <div class="actual-value">{{ "%.1f"|format(goal.actual) }}</div>
+            <div>
+                <div class="target-label">Target</div>
+                <div class="target-value">{{ "%.0f"|format(goal.target) }}</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            {% set pct = goal.pct_to_goal if goal.pct_to_goal <= 100 else 100 %}
+            {% if pct < 50 %}
+                {% set fill_class = "low" %}
+            {% elif pct < 75 %}
+                {% set fill_class = "medium" %}
+            {% else %}
+                {% set fill_class = "high" %}
+            {% endif %}
+            <div class="progress-fill {{ fill_class }}" style="width: {{ pct }}%"></div>
+        </div>
+        
+        <div class="metric-stats">
+            <div class="stat-item">
+                <span class="stat-label">Progress</span>
+                <span class="stat-value">{{ "%.1f"|format(goal.pct_to_goal) }}%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Remaining</span>
+                <span class="stat-value">{{ "%.1f"|format(goal.remaining) }}</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Days Left</span>
+                <span class="stat-value">{{ goal.days_remaining }}</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="chart-section">
+    <div class="chart-title">Trend Chart (Placeholder)</div>
+    <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">📊</div>
+    <h2>No Active Goals</h2>
+    <p>Use the CLI to add metrics and set goals to see your dashboard.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}
